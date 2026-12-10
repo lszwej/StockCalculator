@@ -1,117 +1,119 @@
 # StockCalculator
 
-Prosty kalkulator do obliczania zysków lub strat z transakcji akcjami. Aplikacja webowa **.NET 10** (Blazor Web App, Interactive Server) z **Bootstrap 5.3.3** i logowaniem **Serilog**.
+A simple calculator for working out the profit or loss on stock trades. It is a **.NET 10** web application (Blazor Web App, Interactive Server) built with **Bootstrap 5.3.3** and **Serilog** logging.
 
-## Funkcje
+The user interface is in Polish. UI labels are quoted below as they appear in the app, with English translations in parentheses.
 
-- Dwa formularze: **Kupno** i **Sprzedaż**, każdy z polami:
-  - **Ilość akcji**: liczba rzeczywista większa od 0.
-  - **Cena za akcję**: liczba rzeczywista większa od 0.
-  - **Waluta**: PLN, EUR lub USD, domyślnie PLN.
-  - **Prowizja %**: liczba nieujemna, maksymalnie 100, domyślnie 0.
-- Ilość akcji przy sprzedaży nie może przekraczać ilości przy kupnie. Aplikacja sprawdza to na bieżąco.
-- Waluta przy kupnie i sprzedaży musi być taka sama. Aplikacja sprawdza to po kliknięciu **Przelicz** i przy różnych walutach pokazuje błąd zamiast wyniku. Błąd znika po zmianie waluty.
-- Obliczenia są wykonywane w wybranej walucie, bez przeliczania na PLN, i w tej walucie są podawane wszystkie kwoty w wynikach.
-- Wynik pokazuje wartość brutto, podatek Belki (19%) i wartość netto, z kolorem zależnym od rodzaju wyniku:
-  - zysk na zielono;
-  - strata na czerwono;
-  - wynik 0 na żółto.
-- Zmiana dowolnego pola czyści poprzedni wynik.
-- Przełącznik motywu: jasny lub ciemny. Wybór jest zapamiętywany, a domyślnie obowiązuje motyw systemowy.
-- Liczby są formatowane w kulturze `pl-PL`.
+## Features
 
-## Sposób obliczeń
+- Two forms: **Kupno** (Buy) and **Sprzedaż** (Sell), each with these fields:
+  - **Ilość akcji** (Number of shares): a real number greater than 0.
+  - **Cena za akcję** (Price per share): a real number greater than 0.
+  - **Waluta** (Currency): PLN, EUR or USD, PLN by default.
+  - **Prowizja %** (Commission %): a non-negative number, at most 100, 0 by default.
+- The number of shares sold cannot exceed the number of shares bought. The app checks this as you type.
+- The buy and sell currencies must be the same. The app checks this when you click **Przelicz** (Calculate) and shows an error instead of a result if the currencies differ. The error disappears when you change a currency.
+- Calculations are done in the selected currency, without conversion to PLN, and all amounts in the results are shown in that currency.
+- The result shows the gross amount, the Polish capital gains tax ("podatek Belki", 19%) and the net amount, colour-coded by outcome:
+  - profit in green;
+  - loss in red;
+  - zero in yellow.
+- Changing any field clears the previous result.
+- Theme switch: light or dark. The choice is remembered, and the system theme is used by default.
+- Numbers are formatted using the `pl-PL` culture.
 
-Dla każdego formularza:
+## How it is calculated
+
+For each form:
 
 ```
-stocks     = ilość × cena
-commission = stocks × prowizja / 100
+stocks     = quantity × price
+commission = stocks × commission% / 100
 total      = stocks + commission
 ```
 
-Wynik:
+Result:
 
 ```
-brutto = Sprzedaż.total − Kupno.total      (zaokrąglenie do 2 miejsc, AwayFromZero)
-podatek = 19% × brutto, tylko gdy brutto > 0 (zaokrąglenie do 2 miejsc)
-netto  = brutto − podatek
+gross = Sell.total − Buy.total             (rounded to 2 decimal places, AwayFromZero)
+tax   = 19% × gross, only when gross > 0   (rounded to 2 decimal places)
+net   = gross − tax
 ```
 
-> Podatek jest liczony osobno dla każdej transakcji. Obliczenia nie uwzględniają rocznego rozliczenia PIT-38, czyli zaokrąglania do pełnych złotych ani kompensaty strat.
+> Tax is calculated separately for each trade. The calculation does not account for the annual PIT-38 tax settlement, i.e. rounding to whole złoty or offsetting losses.
 
-> Dla walut obcych wynik i podatek są tylko szacunkiem w tej walucie. Do PIT-38 przychód i koszty przelicza się na PLN po kursie średnim NBP z ostatniego dnia roboczego przed dniem każdej transakcji, więc podatek należny może się znacząco różnić, a przy zmianie kursu zysk w walucie może nawet oznaczać stratę w PLN.
+> For foreign currencies, the result and the tax are only an estimate in that currency. For PIT-38, income and costs are converted to PLN at the NBP average exchange rate from the last business day before each trade, so the tax due may differ significantly, and with exchange rate changes a profit in the foreign currency may even turn out to be a loss in PLN.
 
-## Kursy walut
+## Exchange rates
 
-Aplikacja pobiera ostatnie opublikowane średnie kursy EUR i USD z [API NBP](https://api.nbp.pl/) (tabela A) podczas uruchamiania, a potem w tle raz dziennie o 12:30, i trzyma je w pamięci. Godzinę można zmienić w `appsettings.json` (`ExchangeRates:DailyRefreshTime`), a liczy się czas lokalny serwera. Kursy są widoczne na stronie głównej nad formularzami razem z datą publikacji, np. „4,0835 zł (z dnia 26.11.2026)”, i mają charakter wyłącznie informacyjny: nie wpływają na obliczenia ani na pole **Waluta**.
+The app fetches the latest published average EUR and USD exchange rates from the [NBP API](https://api.nbp.pl/) (table A) at startup and then in the background once a day at 12:30, and keeps them in memory. The time can be changed in `appsettings.json` (`ExchangeRates:DailyRefreshTime`) and refers to the server's local time. The rates are shown on the home page above the forms together with their publication date, e.g. „4,0835 zł (z dnia 26.11.2026)” ("PLN 4.0835 (as of 26.11.2026)"), and are for information only: they do not affect the calculations or the **Waluta** (Currency) field.
 
-NBP nie publikuje kursów w weekendy i święta, a w dni robocze publikuje je około południa. Do tego czasu panel pokazuje kurs z ostatniego dnia publikacji, np. w poniedziałek rano kurs z piątku. Pobranie o 12:30 zastępuje go kursem z bieżącego dnia.
+NBP does not publish rates on weekends and public holidays, and on business days it publishes them around noon. Until then the panel shows the rate from the last publication day, e.g. on Monday morning the rate from Friday. The 12:30 fetch replaces it with the current day's rate.
 
-Przy błędzie pobierania zostaje ostatni znany kurs. Panel pokazuje „brak kursu” tylko wtedy, gdy od uruchomienia żadne pobranie się nie powiodło, np. przez brak połączenia. Błąd trafia wtedy do `Logs\Error`, a kalkulator działa dalej we wszystkich walutach.
+If fetching fails, the last known rate is kept. The panel shows „brak kursu” (no rate) only if no fetch has succeeded since startup, e.g. because there is no network connection. The error is then written to `Logs\Error`, and the calculator keeps working in all currencies.
 
-Nieudane pobranie nie jest ponawiane tego samego dnia. Jeśli o 12:30 NBP nie opublikuje jeszcze tabeli, panel pokazuje kurs z poprzedniego dnia publikacji do następnego dnia albo do restartu aplikacji lub usługi. Można wtedy ustawić późniejszą godzinę pobierania.
+A failed fetch is not retried on the same day. If NBP has not yet published the table by 12:30, the panel shows the rate from the previous publication day until the next day or until the app or service is restarted. In that case you can set a later fetch time.
 
-Otwarte strony reagują na zmianę kursów bez przeładowania i pokazują nowe wartości. Wybrane waluty i obliczony wynik zostają bez zmian.
+Open pages react to exchange rate changes without reloading and show the new values. The selected currencies and the calculated result stay unchanged.
 
-## Wymagania
+## Requirements
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- Dostęp do `api.nbp.pl`, jeśli na stronie mają być widoczne kursy. Obliczenia działają bez niego.
-- System Windows, jeśli aplikacja ma działać jako usługa.
+- Access to `api.nbp.pl` if exchange rates should be shown on the page. Calculations work without it.
+- Windows, if the app is to run as a service.
 
-## Uruchomienie
+## Running
 
 ```bash
 dotnet run --project src/StockCalculator.Web
 ```
 
-## Testy
+## Tests
 
 ```bash
 dotnet test
 ```
 
-Testy korzystają z xUnit i FluentAssertions i obejmują logikę domenową: obliczenia, walidację, podatek Belki oraz pobieranie i przechowywanie kursów walut.
+The tests use xUnit and FluentAssertions and cover the domain logic: calculations, validation, the capital gains tax, and fetching and storing exchange rates.
 
-## Usługa Windows
+## Windows service
 
-Skrypty w folderze `install` uruchamia się z wiersza poleceń otwartego jako administrator.
+Run the scripts in the `install` folder from a command prompt opened as administrator.
 
 ```bash
-install\install-service.cmd [katalog_instalacji]
+install\install-service.cmd [install_directory]
 ```
 
-Skrypt instalacyjny wykonuje kolejno:
-1. Publikuje aplikację w konfiguracji Release do `%ProgramFiles%\StockCalculator` albo do podanego katalogu.
-2. Tworzy certyfikat self-signed `CN=StockCalculator` w magazynie `LocalMachine\My` albo używa istniejącego i dodaje go do zaufanych w `LocalMachine\Root`.
-3. Rejestruje usługę **StockCalculator** z opóźnionym startem automatycznym i restartem po awarii.
+The install script does the following, in order:
+1. Publishes the app in the Release configuration to `%ProgramFiles%\StockCalculator` or to the given directory.
+2. Creates a self-signed `CN=StockCalculator` certificate in the `LocalMachine\My` store, or uses an existing one, and adds it to the trusted certificates in `LocalMachine\Root`.
+3. Registers the **StockCalculator** service with delayed automatic start and restart on failure.
 
-Po instalacji aplikacja jest dostępna pod adresem **https://localhost:5001**.
+After installation the app is available at **https://localhost:5001**.
 
 ```bash
 install\uninstall-service.cmd
 ```
 
-Skrypt deinstalacyjny usuwa tylko usługę. Pliki aplikacji, logi i certyfikat zostają na dysku.
+The uninstall script removes only the service. The app files, logs and certificate remain on disk.
 
-## Logi
+## Logs
 
-Logi są zapisywane w folderze `Logs` w katalogu programu. Pliki rotują codziennie, przechowywanych jest 31 plików, a pojedynczy plik ma maksymalnie 10 MB.
+Logs are written to the `Logs` folder in the program directory. Files roll daily, 31 files are kept, and a single file is at most 10 MB.
 
-| Folder | Zawartość |
+| Folder | Contents |
 |---|---|
-| `Logs\Information` | Tylko informacja o wykonaniu obliczenia, bez danych wejściowych ani wyników. |
-| `Logs\Warning` | Odrzucenia walidacji formularzy i ostrzeżenia frameworka. |
-| `Logs\Error` | Błędy obliczeń, błędy pobierania kursów NBP, nieobsłużone wyjątki i błędy startu. |
+| `Logs\Information` | Only a record that a calculation was performed, without inputs or results. |
+| `Logs\Warning` | Form validation rejections and framework warnings. |
+| `Logs\Error` | Calculation errors, NBP exchange rate fetch errors, unhandled exceptions and startup failures. |
 
-Pozostałe logi trafiają tylko na konsolę. Konfiguracja znajduje się w sekcji `Serilog` w pliku `appsettings.json`.
+All other logs go to the console only. The configuration is in the `Serilog` section of `appsettings.json`.
 
-## Struktura
+## Structure
 
 ```
-src/StockCalculator.Core         domena: modele, walidacja, kalkulator, podatek Belki, kursy walut NBP
-src/StockCalculator.Web          aplikacja Blazor: strona, formularze, podsumowanie wyniku, panel kursów
-tests/StockCalculator.Core.Tests testy jednostkowe
-install/                         skrypty instalacji i deinstalacji usługi Windows
+src/StockCalculator.Core         domain: models, validation, calculator, capital gains tax, NBP exchange rates
+src/StockCalculator.Web          Blazor app: page, forms, result summary, exchange rates panel
+tests/StockCalculator.Core.Tests unit tests
+install/                         Windows service install and uninstall scripts
 ```
