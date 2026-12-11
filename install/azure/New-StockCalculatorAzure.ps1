@@ -3,7 +3,7 @@
 .SYNOPSIS
     Creates the Azure resources for StockCalculator (resource group, Linux App Service plan, .NET 10 web app) and deploys the first version.
 .EXAMPLE
-    .\install\New-StockCalculatorAzure.ps1 -AppName stockcalculator-myname
+    .\install\azure\New-StockCalculatorAzure.ps1 -AppName stockcalculator-myname
 #>
 [CmdletBinding()]
 param(

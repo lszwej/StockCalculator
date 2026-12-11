@@ -80,10 +80,10 @@ The tests use xUnit and FluentAssertions and cover the domain logic: calculation
 
 ## Windows service
 
-Run the scripts in the `install` folder from a command prompt opened as administrator.
+Run the scripts in the `install\windows` folder from a command prompt opened as administrator.
 
 ```bash
-install\install-service.cmd [install_directory]
+install\windows\install-service.cmd [install_directory]
 ```
 
 The install script does the following, in order:
@@ -94,14 +94,14 @@ The install script does the following, in order:
 After installation the app is available at **https://localhost:5001**.
 
 ```bash
-install\uninstall-service.cmd
+install\windows\uninstall-service.cmd
 ```
 
 The uninstall script removes only the service. The app files, logs and certificate remain on disk.
 
 ## Azure App Service (Free F1)
 
-The app can run on the free **F1** plan of Azure App Service (Linux, .NET 10). An Azure account is required. The `install` folder contains PowerShell scripts that create the Azure resources and deploy the app. Run them from the repository root in Windows PowerShell 5.1 or PowerShell 7.
+The app can run on the free **F1** plan of Azure App Service (Linux, .NET 10). An Azure account is required. The `install\azure` folder contains PowerShell scripts that create the Azure resources and deploy the app. Run them from the repository root in Windows PowerShell 5.1 or PowerShell 7.
 
 ### Limitations of the F1 plan
 
@@ -129,7 +129,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ### First deployment (creating the application)
 
 ```powershell
-.\install\New-StockCalculatorAzure.ps1
+.\install\azure\New-StockCalculatorAzure.ps1
 ```
 
 The script creates the resource group, the App Service plan and the web app, configures the app, then builds the application and deploys it. It is safe to run again: resources that already exist are reused. The app name becomes part of the `<app-name>.azurewebsites.net` address, so with the default name the app is available at **https://stockcalculator-202612102048.azurewebsites.net**. The name must be globally unique and use only lowercase letters, digits and hyphens (2–60 characters).
@@ -160,7 +160,7 @@ The `Azure` environment is separate from `Production`, so the Windows service ke
 After changing the code, deploy the current working tree to the existing app:
 
 ```powershell
-.\install\Update-StockCalculatorAzure.ps1
+.\install\azure\Update-StockCalculatorAzure.ps1
 ```
 
 For an app with a different name, resource group or tenant, pass `-AppName`, `-ResourceGroup` or `-TenantId`. After signing in, the script runs `dotnet publish` in Release mode and packs the output with `tar.exe`. If the app is stopped, the script starts it. Then it deploys the package with `az webapp deploy` and checks that the home page responds. On the free F1 tier, the first request after a deployment can take a minute. After a deployment, refresh the page with Ctrl+F5 so the browser does not serve cached JS and CSS.
@@ -185,5 +185,6 @@ All other logs go to the console only. The configuration is in the `Serilog` sec
 src/StockCalculator.Core         domain: models, validation, calculator, capital gains tax, NBP exchange rates
 src/StockCalculator.Web          Blazor app: page, forms, result summary, exchange rates panel
 tests/StockCalculator.Core.Tests unit tests
-install/                         Windows service install/uninstall and Azure deployment scripts
+install/windows/                 Windows service install and uninstall scripts
+install/azure/                   Azure App Service deployment scripts
 ```

@@ -3,7 +3,7 @@
 .SYNOPSIS
     Builds StockCalculator from the current working tree and deploys it to an existing Azure web app.
 .EXAMPLE
-    .\install\Update-StockCalculatorAzure.ps1
+    .\install\azure\Update-StockCalculatorAzure.ps1
 #>
 [CmdletBinding()]
 param(
