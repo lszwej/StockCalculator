@@ -2,6 +2,8 @@
 
 A simple calculator for working out the profit or loss on stock trades. It is a **.NET 10** web application (Blazor Web App, Interactive Server) built with **Bootstrap 5.3.3** and **Serilog** logging.
 
+**Version on Azure:** https://stockcalculator-202612102048.azurewebsites.net (see [Azure App Service (Free F1)](#azure-app-service-free-f1)).
+
 The user interface is in Polish. UI labels are quoted below as they appear in the app, with English translations in parentheses.
 
 ## Features
@@ -97,6 +99,74 @@ install\uninstall-service.cmd
 
 The uninstall script removes only the service. The app files, logs and certificate remain on disk.
 
+## Azure App Service (Free F1)
+
+The app can run on the free **F1** plan of Azure App Service (Linux, .NET 10). An Azure account is required. The `install` folder contains PowerShell scripts that create the Azure resources and deploy the app. Run them from the repository root in Windows PowerShell 5.1 or PowerShell 7.
+
+### Limitations of the F1 plan
+
+- **No Always On**: the app is unloaded after about 20 minutes without traffic. The first request after that is slower (cold start), because the app starts again and fetches the exchange rates. Fetching at startup means the panel always shows the latest published rate, so the daily 12:30 fetch is not needed.
+- **5 concurrent WebSocket connections**: every open browser tab uses one (Blazor Server). Enough for personal use, not for many users at once.
+- **60 CPU minutes per day**, 1 GB of memory, 1 GB of storage.
+- Only the `*.azurewebsites.net` address with its default HTTPS certificate. A custom domain requires a paid plan.
+
+### Prerequisites
+
+- [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli-windows): `winget install --id Microsoft.AzureCLI`
+- .NET 10 SDK
+- `tar.exe`, which ships with Windows 10 1803 and later. The scripts use it to build the ZIP package because PowerShell's `Compress-Archive` writes `\` in paths, which Azure (Kudu) rejects.
+
+### Signing in
+
+You do not need to run `az login` yourself. Both scripts check first whether the Azure CLI already holds a valid sign-in. If there is none, or if it has expired, or if Azure requires MFA again, the script runs `az login` and opens a browser window where you complete the sign-in. It reuses the tenant you signed in to last. To pick a tenant explicitly, pass `-TenantId <tenant-id>` to either script.
+
+If script execution is blocked, allow it for the current session only:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```
+
+### First deployment (creating the application)
+
+```powershell
+.\install\New-StockCalculatorAzure.ps1
+```
+
+The script creates the resource group, the App Service plan and the web app, configures the app, then builds the application and deploys it. It is safe to run again: resources that already exist are reused. The app name becomes part of the `<app-name>.azurewebsites.net` address, so with the default name the app is available at **https://stockcalculator-202612102048.azurewebsites.net**. The name must be globally unique and use only lowercase letters, digits and hyphens (2–60 characters).
+
+| Parameter | Default | Description |
+|---|---|---|
+| `-AppName` | `stockcalculator-202612102048` | Web app name |
+| `-ResourceGroup` | `rg-stockcalculator` | Resource group |
+| `-Location` | `swedencentral` | Azure region. Some regions do not accept new free (F1) plans; if that happens, try another one. |
+| `-PlanName` | `plan-stockcalculator` | App Service plan |
+| `-Sku` | `F1` | Plan pricing tier (`F1` is free) |
+| `-TenantId` | last used tenant | Microsoft Entra tenant to sign in to |
+
+The script configures the web app as follows:
+
+| Setting | Value | Why |
+|---|---|---|
+| HTTPS Only | On | |
+| ARR affinity | On | Keeps a browser connected to the same instance. |
+| Web sockets | On | Blazor Server uses SignalR over WebSockets. |
+| App setting `ASPNETCORE_ENVIRONMENT` | `Azure` | Loads `appsettings.Azure.json`, which writes logs to `/home/LogFiles/StockCalculator`. |
+| App setting `TZ` | `Europe/Warsaw` | The daily fetch time refers to the server's local time, which is UTC by default. |
+
+The `Azure` environment is separate from `Production`, so the Windows service keeps writing logs to the program directory.
+
+### Updating the application
+
+After changing the code, deploy the current working tree to the existing app:
+
+```powershell
+.\install\Update-StockCalculatorAzure.ps1
+```
+
+For an app with a different name, resource group or tenant, pass `-AppName`, `-ResourceGroup` or `-TenantId`. After signing in, the script runs `dotnet publish` in Release mode and packs the output with `tar.exe`. If the app is stopped, the script starts it. Then it deploys the package with `az webapp deploy` and checks that the home page responds. On the free F1 tier, the first request after a deployment can take a minute. After a deployment, refresh the page with Ctrl+F5 so the browser does not serve cached JS and CSS.
+
+Logs can be viewed in the portal under Advanced Tools (Kudu), in `/home/LogFiles/StockCalculator`.
+
 ## Logs
 
 Logs are written to the `Logs` folder in the program directory. Files roll daily, 31 files are kept, and a single file is at most 10 MB.
@@ -107,7 +177,7 @@ Logs are written to the `Logs` folder in the program directory. Files roll daily
 | `Logs\Warning` | Form validation rejections and framework warnings. |
 | `Logs\Error` | Calculation errors, NBP exchange rate fetch errors, unhandled exceptions and startup failures. |
 
-All other logs go to the console only. The configuration is in the `Serilog` section of `appsettings.json`.
+All other logs go to the console only. The configuration is in the `Serilog` section of `appsettings.json`. On Azure, `appsettings.Azure.json` moves the log folders to `/home/LogFiles/StockCalculator`.
 
 ## Structure
 
@@ -115,5 +185,5 @@ All other logs go to the console only. The configuration is in the `Serilog` sec
 src/StockCalculator.Core         domain: models, validation, calculator, capital gains tax, NBP exchange rates
 src/StockCalculator.Web          Blazor app: page, forms, result summary, exchange rates panel
 tests/StockCalculator.Core.Tests unit tests
-install/                         Windows service install and uninstall scripts
+install/                         Windows service install/uninstall and Azure deployment scripts
 ```
