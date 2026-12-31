@@ -7,17 +7,17 @@ namespace StockCalculator.Web.Forms;
 
 public sealed class TradeFormModel
 {
-    [Required(ErrorMessage = "Podaj ilość akcji.")]
+    [Required(ErrorMessage = ValidationMessageKeys.Required)]
     [TradeFieldRule(TradeField.Quantity)]
     public decimal? Quantity { get; set; }
 
-    [Required(ErrorMessage = "Podaj cenę za akcję.")]
+    [Required(ErrorMessage = ValidationMessageKeys.Required)]
     [TradeFieldRule(TradeField.PricePerShare)]
     public decimal? PricePerShare { get; set; }
 
     public string Currency { get; set; } = TradeCurrencies.Pln;
 
-    [Required(ErrorMessage = "Podaj prowizję.")]
+    [Required(ErrorMessage = ValidationMessageKeys.Required)]
     [TradeFieldRule(TradeField.CommissionPercent)]
     public decimal? CommissionPercent { get; set; } = 0m;
 

@@ -5,40 +5,43 @@
 @inject ExchangeRateStore ExchangeRates
 @inject ILogger<Home> Logger
 
-<PageTitle>Kalkulator zysku i straty z akcji</PageTitle>
+<PageTitle>@Language.Texts.PageTitle</PageTitle>
 
-<h1 class="h3 mb-4" tabindex="-1">Kalkulator zysku i straty z akcji</h1>
+<h1 class="h3 mb-4" tabindex="-1">@Language.Texts.PageTitle</h1>
 
 <ExchangeRatesPanel Rates="ExchangeRates.Rates" />
 
 <div class="row g-4">
     <div class="col-md-6">
-        <TradeForm @key="buyContext" Title="Kupno" IdPrefix="buy" EditContext="buyContext" Calculation="result?.Buy" />
+        <TradeForm @key="buyContext" Title="@Language.Texts.Buy" IdPrefix="buy" EditContext="buyContext" Calculation="result?.Buy" />
     </div>
     <div class="col-md-6">
-        <TradeForm @key="sellContext" Title="Sprzedaż" IdPrefix="sell" EditContext="sellContext" Calculation="result?.Sell" />
+        <TradeForm @key="sellContext" Title="@Language.Texts.Sell" IdPrefix="sell" EditContext="sellContext" Calculation="result?.Sell" />
     </div>
 </div>
 
 <div class="d-flex gap-2 mt-4">
-    <button type="button" class="btn btn-primary" @onclick="Calculate">Przelicz</button>
-    <button type="button" class="btn btn-outline-secondary" @onclick="Reset">Wyczyść</button>
+    <button type="button" class="btn btn-primary" @onclick="Calculate">@Language.Texts.Calculate</button>
+    <button type="button" class="btn btn-outline-secondary" @onclick="Reset">@Language.Texts.Clear</button>
 </div>
 
-@if (errorMessage is not null)
+@if (hasCalculationFailed)
 {
-    <div class="alert alert-danger mt-4 mb-0" role="alert">@errorMessage</div>
+    <div class="alert alert-danger mt-4 mb-0" role="alert">@Language.Texts.CalculationFailed</div>
 }
 
 <ProfitLossSummary Result="result" />
 
 @code {
+    [CascadingParameter]
+    private UiLanguage Language { get; set; } = default!;
+
     private EditContext buyContext = default!;
     private EditContext sellContext = default!;
     private ValidationMessageStore sellQuantityMessages = default!;
     private ValidationMessageStore sellCurrencyMessages = default!;
     private ProfitLossResult? result;
-    private string? errorMessage;
+    private bool hasCalculationFailed;
 
     protected override void OnInitialized()
     {
@@ -60,8 +63,8 @@
         {
             Logger.LogWarning(
                 "Calculation rejected by form validation. Buy errors: {BuyErrors}. Sell errors: {SellErrors}",
-                buyContext.GetValidationMessages().ToArray(),
-                sellContext.GetValidationMessages().ToArray());
+                DescribeErrors(buyContext),
+                DescribeErrors(sellContext));
             return;
         }
 
@@ -71,9 +74,16 @@
         }
         catch (Exception exception) when (exception is ArgumentException or OverflowException)
         {
-            errorMessage = "Nie udało się przeliczyć wartości. Sprawdź wprowadzone dane.";
+            hasCalculationFailed = true;
         }
     }
+
+    private static string[] DescribeErrors(EditContext context) =>
+        Enum.GetNames<TradeField>()
+            .SelectMany(field => context
+                .GetValidationMessages(new FieldIdentifier(context.Model, field))
+                .Select(key => $"{field}: {key}"))
+            .ToArray();
 
     private void Reset()
     {
@@ -117,7 +127,7 @@
 
         if (error is not null)
         {
-            messages.Add(new FieldIdentifier(SellModel, fieldName), error.Message);
+            messages.Add(new FieldIdentifier(SellModel, fieldName), ValidationMessageKeys.For(error));
         }
 
         sellContext.NotifyValidationStateChanged();
@@ -153,7 +163,7 @@
             ReportSellFieldError(sellCurrencyMessages, nameof(TradeFormModel.Currency), error: null);
         }
 
-        if (result is null && errorMessage is null)
+        if (result is null && !hasCalculationFailed)
         {
             return;
         }
@@ -165,7 +175,7 @@
     private void ClearOutcome()
     {
         result = null;
-        errorMessage = null;
+        hasCalculationFailed = false;
     }
 
     public void Dispose()

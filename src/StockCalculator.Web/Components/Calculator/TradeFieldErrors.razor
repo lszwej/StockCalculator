@@ -1,0 +1,25 @@
+@implements IDisposable
+
+@foreach (var key in EditContext.GetValidationMessages(FieldIdentifier))
+{
+    <div class="validation-message">@Language.ValidationMessage(Field, key)</div>
+}
+
+@code {
+    [CascadingParameter]
+    private UiLanguage Language { get; set; } = default!;
+
+    [CascadingParameter]
+    private EditContext EditContext { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public TradeField Field { get; set; }
+
+    private FieldIdentifier FieldIdentifier => new(EditContext.Model, Field.ToString());
+
+    protected override void OnInitialized() => EditContext.OnValidationStateChanged += HandleValidationStateChanged;
+
+    private void HandleValidationStateChanged(object? sender, ValidationStateChangedEventArgs args) => StateHasChanged();
+
+    public void Dispose() => EditContext.OnValidationStateChanged -= HandleValidationStateChanged;
+}

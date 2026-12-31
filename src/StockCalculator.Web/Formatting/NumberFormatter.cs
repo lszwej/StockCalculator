@@ -3,18 +3,15 @@ using StockCalculator.Core.ExchangeRates;
 
 namespace StockCalculator.Web.Formatting;
 
-public static class NumberFormatter
+public sealed class NumberFormatter(CultureInfo culture)
 {
-    private static readonly CultureInfo PolishCulture = CultureInfo.GetCultureInfo("pl-PL");
+    private const char NonBreakingSpace = '\u00A0';
+    private const string ZlotySymbol = "zł";
 
-    private const char NonBreakingSpace = ' ';
+    public string Money(decimal value, string currency) =>
+        $"{value.ToString("N2", culture)}{NonBreakingSpace}{(currency == TradeCurrencies.Pln ? ZlotySymbol : currency)}";
 
-    public static string Money(decimal value, string currency) =>
-        currency == TradeCurrencies.Pln
-            ? value.ToString("C2", PolishCulture)
-            : $"{value.ToString("N2", PolishCulture)}{NonBreakingSpace}{currency}";
+    public string ExchangeRate(decimal value) => value.ToString("N4", culture);
 
-    public static string ExchangeRate(decimal value) => value.ToString("N4", PolishCulture);
-
-    public static string Date(DateOnly value) => value.ToString("d", PolishCulture);
+    public string Date(DateOnly value) => value.ToString("d", culture);
 }

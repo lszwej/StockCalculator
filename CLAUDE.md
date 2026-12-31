@@ -16,7 +16,7 @@ Aplikacja webowa .NET 10 (Blazor Web App, Interactive Server) — kalkulator zys
 - Wynik brutto = `Sprzedaż.total - Kupno.total`, zaokrąglony do 2 miejsc (`MidpointRounding.AwayFromZero`).
 - Podatek Belki (`CapitalGainsTax`): 19% wyniku brutto, tylko gdy brutto > 0 (strata/0 → podatek 0), zaokrąglony do 2 miejsc. Wynik netto = brutto − podatek. Kwoty są w wybranej walucie.
   - Uproszczenie: liczony per transakcja; nie uwzględnia rozliczenia rocznego PIT-38 (zaokrąglanie do pełnych zł, kompensata strat).
-- Kwoty w wynikach (podsumowanie formularzy i wynik końcowy) są pokazywane z oznaczeniem wybranej waluty: „zł” dla PLN, a dla pozostałych jej kod, np. „EUR” (`NumberFormatter.Money`, formatowanie `pl-PL`).
+- Kwoty w wynikach (podsumowanie formularzy i wynik końcowy) są pokazywane z oznaczeniem wybranej waluty: „zł” dla PLN, a dla pozostałych jej kod, np. „EUR” (`NumberFormatter.Money`, formatowanie wg wybranego języka).
 - Prezentacja pod formularzami — nagłówek z wartością netto + pola: wynik brutto, podatek Belki, wynik netto:
   - zysk → zielony (`alert-success`): „Zysk {|netto|}”
   - strata → czerwony (`alert-danger`): „Strata {|netto|}”
@@ -50,8 +50,12 @@ Aplikacja webowa .NET 10 (Blazor Web App, Interactive Server) — kalkulator zys
   - `Logs\Error\stockcalculator-YYYYMMDD.log` — Error i Fatal: błędy obliczeń, wyjątki nieobsłużone/obwodu Blazor, crash startu.
   - `Logs\Warning\stockcalculator-YYYYMMDD.log` — wyłącznie Warning: odrzucenia walidacji formularzy, ostrzeżenia frameworka.
   - Pozostałe (requesty HTTP i inne Information) tylko na konsolę.
-- **Bootstrap 5.3.3** (CDN jsDelivr + SRI) z przełącznikiem motywu jasny/ciemny (`data-bs-theme`, `wwwroot/js/theme.js`, zapamiętanie w `localStorage`, domyślnie wg `prefers-color-scheme`).
-- Kultura `pl-PL` do formatowania liczb.
+- **Bootstrap 5.3.3** (CDN jsDelivr + SRI) z przełącznikiem motywu jasny/ciemny (`data-bs-theme`, `wwwroot/js/theme.js`; jeden okrągły przycisk z ikoną księżyca/słońca, widoczność ikon steruje CSS; zapamiętanie w `localStorage`, domyślnie wg `prefers-color-scheme`).
+- **Języki interfejsu**: polski (domyślny, niezależnie od `Accept-Language`) i angielski, wzorowane na WeatherChecker. Menu z flagami w nagłówku (`HeaderActions.razor`, `wwwroot/js/language.js`).
+  - Teksty: `Localization/UiTexts.Polish.cs` i `UiTexts.English.cs` (właściwości `required`, więc brak tłumaczenia to błąd kompilacji); `UiLanguage` łączy teksty, kulturę (`pl-PL`/`en-GB`) i `NumberFormatter`. Nowych tekstów nie wpisywać na stałe w komponentach.
+  - Zmiana języka działa bez przeładowania strony i zachowuje dane formularzy, wynik i komunikaty walidacji: `LanguageSelector` (scoped) kaskaduje `UiLanguage` do wszystkich komponentów (`[CascadingParameter]`).
+  - Wybór jest zapisywany na rok w cookie `StockCalculator.Culture`, odczytywanym przez `UseRequestLocalization`.
+  - Walidacja w Core zwraca `TradeField` + `TradeRule` bez tekstów. `EditContext` przechowuje neutralne klucze (`ValidationMessageKeys`), tłumaczone przy wyświetlaniu przez `TradeFieldErrors.razor`; do logów trafiają klucze, nie tłumaczenia.
 - **Usługa Windows** `StockCalculator` (`UseWindowsService`, content root = katalog programu): `install\windows\install-service.cmd [katalog]` (jako administrator) — publikuje Release do `%ProgramFiles%\StockCalculator` (lub podanego katalogu), tworzy/używa certyfikatu self-signed `CN=StockCalculator` w `LocalMachine\My` (+ zaufanie w `LocalMachine\Root`), rejestruje usługę (start opóźniony automatyczny, restart po awarii) z Kestrel na `https://localhost:5001` przez argumenty `--Kestrel:Endpoints:Https:*`. Opis: „Prosty kalkulator do obliczania zysków lub strat z akcji.”. `install\windows\uninstall-service.cmd` usuwa usługę (pliki, logi, certyfikat zostają).
 - **Azure App Service F1 (Linux, `DOTNETCORE:10.0`)**: skrypty PowerShell wzorowane na projekcie WeatherChecker — `install\azure\New-StockCalculatorAzure.ps1` (grupa zasobów, plan, web app, konfiguracja, pierwsze wdrożenie; domyślnie `stockcalculator-202612102048`, `rg-stockcalculator`, `plan-stockcalculator`, `swedencentral`), `install\azure\Update-StockCalculatorAzure.ps1` (wdrożenie bieżącego kodu), wspólny moduł `install\azure\StockCalculatorAzure.psm1` (logowanie `az login` z MFA, `dotnet publish`, paczka zip przez `tar.exe`, `az webapp deploy`, test strony głównej).
   - Konfiguracja aplikacji: HTTPS Only, ARR affinity, Web sockets, `ASPNETCORE_ENVIRONMENT=Azure`, `TZ=Europe/Warsaw`.
@@ -60,8 +64,8 @@ Aplikacja webowa .NET 10 (Blazor Web App, Interactive Server) — kalkulator zys
 
 ## Struktura
 - `src/StockCalculator.Core` — domena: modele (`TradeInput`, `TradeCalculation`, `ProfitLossResult`), walidacja (`TradeInputValidator`, `TradeLimits`), `StockTradeCalculator` (logowanie przez `ILogger`), `CapitalGainsTax` (podatek Belki), `ExchangeRates/` (kursy walut NBP, `ExchangeRateStore`, `ExchangeRatesSnapshot`, `DailyRefreshSchedule`).
-- `src/StockCalculator.Web` — Blazor: `Pages/Home.razor` (strona), `Calculator/TradeForm.razor`, `Calculator/ProfitLossSummary.razor`, `Calculator/ExchangeRatesPanel.razor`, `ExchangeRates/ExchangeRateRefreshService`, `Forms/TradeFormModel` (+ `TradeFieldRuleAttribute` delegujący do walidatora Core — jedno źródło reguł).
-- `tests/StockCalculator.Core.Tests` — xUnit + FluentAssertions.
+- `src/StockCalculator.Web` — Blazor: `Pages/Home.razor` (strona), `Calculator/TradeForm.razor`, `Calculator/ProfitLossSummary.razor`, `Calculator/ExchangeRatesPanel.razor`, `ExchangeRates/ExchangeRateRefreshService`, `Localization/` (języki), `Forms/TradeFormModel` (+ `TradeFieldRuleAttribute` delegujący do walidatora Core — jedno źródło reguł).
+- `tests/StockCalculator.Core.Tests`, `tests/StockCalculator.Web.Tests` (języki, strona główna przez `WebApplicationFactory`) — xUnit + FluentAssertions.
 
 ## Konwencje (z instrukcji projektu)
 Kod nowoczesny, produkcyjny, modułowy; samodokumentujące się nazwy zamiast komentarzy; obsługa błędów i edge case'ów; podejście deklaratywne; przy zmianach pokazywać tylko zmienione fragmenty.

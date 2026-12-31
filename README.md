@@ -4,7 +4,7 @@ A simple calculator for working out the profit or loss on stock trades. It is a 
 
 **Version on Azure:** https://stockcalculator-202612102048.azurewebsites.net (see [Azure App Service (Free F1)](#azure-app-service-free-f1)).
 
-The user interface is in Polish. UI labels are quoted below as they appear in the app, with English translations in parentheses.
+The user interface is available in Polish (default) and English. UI labels are quoted below as they appear in the Polish version, with their English meaning in parentheses.
 
 ## Features
 
@@ -21,8 +21,9 @@ The user interface is in Polish. UI labels are quoted below as they appear in th
   - loss in red;
   - zero in yellow.
 - Changing any field clears the previous result.
-- Theme switch: light or dark. The choice is remembered, and the system theme is used by default.
-- Numbers are formatted using the `pl-PL` culture.
+- Language menu (flag button): Polish or English. Switching does not reload the page, so the entered values and the result stay in place. The choice is remembered in the `StockCalculator.Culture` cookie.
+- Theme button (moon or sun): switches between light and dark. The choice is remembered, and the system theme is used by default.
+- Numbers and dates are formatted for the selected language (`pl-PL` or `en-GB`).
 
 ## How it is calculated
 
@@ -184,7 +185,8 @@ All other logs go to the console only. The configuration is in the `Serilog` sec
 ```
 src/StockCalculator.Core         domain: models, validation, calculator, capital gains tax, NBP exchange rates
 src/StockCalculator.Web          Blazor app: page, forms, result summary, exchange rates panel
-tests/StockCalculator.Core.Tests unit tests
+tests/StockCalculator.Core.Tests domain unit tests
+tests/StockCalculator.Web.Tests  language and home page tests
 install/windows/                 Windows service install and uninstall scripts
 install/azure/                   Azure App Service deployment scripts
 ```
