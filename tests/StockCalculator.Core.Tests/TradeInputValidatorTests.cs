@@ -31,8 +31,7 @@ public class TradeInputValidatorTests
         var error = TradeInputValidator.ValidateField(field, 0m);
 
         error.Should().NotBeNull();
-        error!.Field.Should().Be(field);
-        error.Message.Should().EndWith("musi być większa od 0.");
+        error.Should().Be(new TradeValidationError(field, TradeRule.MustBePositive));
     }
 
     [Fact]

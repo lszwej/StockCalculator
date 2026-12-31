@@ -22,6 +22,6 @@ public sealed class TradeFieldRuleAttribute(TradeField field) : ValidationAttrib
         }
 
         string[]? memberNames = validationContext.MemberName is { } memberName ? [memberName] : null;
-        return new ValidationResult(error.Message, memberNames);
+        return new ValidationResult(ValidationMessageKeys.For(error), memberNames);
     }
 }

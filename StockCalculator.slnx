@@ -9,5 +9,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/StockCalculator.Core.Tests/StockCalculator.Core.Tests.csproj" />
+    <Project Path="tests/StockCalculator.Web.Tests/StockCalculator.Web.Tests.csproj" />
   </Folder>
 </Solution>

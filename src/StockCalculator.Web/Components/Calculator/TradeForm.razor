@@ -8,42 +8,42 @@
             <DataAnnotationsValidator />
 
             <div class="mb-3">
-                <label for="@QuantityId" class="form-label">Ilość akcji</label>
+                <label for="@QuantityId" class="form-label">@Language.Texts.Quantity</label>
                 <InputNumber id="@QuantityId" class="form-control" @bind-Value="Model.Quantity"
-                             DisplayName="Ilość akcji" ParsingErrorMessage="Pole {0} musi być liczbą."
+                             ParsingErrorMessage="@ValidationMessageKeys.NotANumber"
                              min="0" step="any" inputmode="decimal" autocomplete="off" />
-                <ValidationMessage For="() => Model.Quantity" />
+                <TradeFieldErrors Field="TradeField.Quantity" />
             </div>
 
             <div class="row g-2 mb-3">
                 <div class="col">
-                    <label for="@PriceId" class="form-label">Cena za akcję</label>
+                    <label for="@PriceId" class="form-label">@Language.Texts.PricePerShare</label>
                     <InputNumber id="@PriceId" class="form-control" @bind-Value="Model.PricePerShare"
-                                 DisplayName="Cena za akcję" ParsingErrorMessage="Pole {0} musi być liczbą."
+                                 ParsingErrorMessage="@ValidationMessageKeys.NotANumber"
                                  min="0" step="any" inputmode="decimal" autocomplete="off" />
-                    <ValidationMessage For="() => Model.PricePerShare" />
+                    <TradeFieldErrors Field="TradeField.PricePerShare" />
                 </div>
                 <div class="col-4 col-xl-3">
-                    <label for="@CurrencyId" class="form-label">Waluta</label>
+                    <label for="@CurrencyId" class="form-label">@Language.Texts.Currency</label>
                     <InputSelect id="@CurrencyId" class="form-select" @bind-Value="Model.Currency">
                         @foreach (var currency in TradeCurrencies.All)
                         {
                             <option value="@currency">@currency</option>
                         }
                     </InputSelect>
-                    <ValidationMessage For="() => Model.Currency" />
+                    <TradeFieldErrors Field="TradeField.Currency" />
                 </div>
             </div>
 
             <div>
-                <label for="@CommissionId" class="form-label">Prowizja %</label>
+                <label for="@CommissionId" class="form-label">@Language.Texts.CommissionPercent</label>
                 <div class="input-group">
                     <InputNumber id="@CommissionId" class="form-control" @bind-Value="Model.CommissionPercent"
-                                 DisplayName="Prowizja %" ParsingErrorMessage="Pole {0} musi być liczbą."
+                                 ParsingErrorMessage="@ValidationMessageKeys.NotANumber"
                                  min="0" max="100" step="any" inputmode="decimal" autocomplete="off" />
                     <span class="input-group-text">%</span>
                 </div>
-                <ValidationMessage For="() => Model.CommissionPercent" />
+                <TradeFieldErrors Field="TradeField.CommissionPercent" />
             </div>
         </EditForm>
     </div>
@@ -52,20 +52,23 @@
     {
         <div class="card-footer">
             <dl class="row mb-0">
-                <dt class="col-7 fw-normal text-body-secondary">Wartość akcji</dt>
-                <dd class="col-5 text-end mb-1">@NumberFormatter.Money(Calculation.StocksValue, Calculation.Currency)</dd>
+                <dt class="col-7 fw-normal text-body-secondary">@Language.Texts.StocksValue</dt>
+                <dd class="col-5 text-end mb-1">@Language.Format.Money(Calculation.StocksValue, Calculation.Currency)</dd>
 
-                <dt class="col-7 fw-normal text-body-secondary">Prowizja</dt>
-                <dd class="col-5 text-end mb-1">@NumberFormatter.Money(Calculation.Commission, Calculation.Currency)</dd>
+                <dt class="col-7 fw-normal text-body-secondary">@Language.Texts.Commission</dt>
+                <dd class="col-5 text-end mb-1">@Language.Format.Money(Calculation.Commission, Calculation.Currency)</dd>
 
                 <dt class="col-7">@TotalLabel</dt>
-                <dd class="col-5 text-end mb-0 fw-semibold">@NumberFormatter.Money(Calculation.Total, Calculation.Currency)</dd>
+                <dd class="col-5 text-end mb-0 fw-semibold">@Language.Format.Money(Calculation.Total, Calculation.Currency)</dd>
             </dl>
         </div>
     }
 </section>
 
 @code {
+    [CascadingParameter]
+    private UiLanguage Language { get; set; } = default!;
+
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
 
@@ -86,7 +89,7 @@
     private string CurrencyId => $"{IdPrefix}-currency";
     private string CommissionId => $"{IdPrefix}-commission";
 
-    private string TotalLabel => Calculation?.Side == TradeSide.Sell ? "Wartość całkowita" : "Koszt całkowity";
+    private string TotalLabel => Calculation?.Side == TradeSide.Sell ? Language.Texts.SellTotal : Language.Texts.BuyTotal;
 
     protected override void OnParametersSet()
     {

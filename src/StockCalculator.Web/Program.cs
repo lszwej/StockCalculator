@@ -5,6 +5,7 @@ using StockCalculator.Core.Calculation;
 using StockCalculator.Core.ExchangeRates;
 using StockCalculator.Web.Components;
 using StockCalculator.Web.ExchangeRates;
+using StockCalculator.Web.Localization;
 using StockCalculator.Web.Logging;
 
 Log.Logger = new LoggerConfiguration()
@@ -13,9 +14,8 @@ Log.Logger = new LoggerConfiguration()
 
 try
 {
-    var polishCulture = CultureInfo.GetCultureInfo("pl-PL");
-    CultureInfo.DefaultThreadCurrentCulture = polishCulture;
-    CultureInfo.DefaultThreadCurrentUICulture = polishCulture;
+    CultureInfo.DefaultThreadCurrentCulture = UiLanguage.Default.Culture;
+    CultureInfo.DefaultThreadCurrentUICulture = UiLanguage.Default.Culture;
 
     var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     {
@@ -32,6 +32,7 @@ try
 
     builder.Services.AddRazorComponents()
         .AddInteractiveServerComponents();
+    builder.Services.AddUiLocalization();
 
     builder.Services.AddSingleton<IStockTradeCalculator, StockTradeCalculator>();
     builder.Services.AddHttpClient<IExchangeRateProvider, NbpExchangeRateProvider>(client =>
@@ -55,6 +56,7 @@ try
 
     app.UseSerilogRequestLogging();
     app.UseHttpsRedirection();
+    app.UseRequestLocalization();
     app.UseAntiforgery();
 
     app.MapStaticAssets();

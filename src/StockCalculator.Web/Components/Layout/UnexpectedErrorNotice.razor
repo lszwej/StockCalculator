@@ -1,0 +1,10 @@
+<div id="blazor-error-ui" class="alert alert-danger m-0 rounded-0" role="alert" data-nosnippet>
+    @Language.Texts.UnexpectedError
+    <a href="." class="alert-link reload">@Language.Texts.Reload</a>
+    <span class="dismiss" role="button" aria-label="@Language.Texts.Close">✕</span>
+</div>
+
+@code {
+    [CascadingParameter]
+    private UiLanguage Language { get; set; } = default!;
+}

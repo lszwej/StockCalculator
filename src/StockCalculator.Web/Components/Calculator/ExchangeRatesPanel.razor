@@ -1,6 +1,6 @@
 <div class="card mb-4">
     <div class="card-body py-2">
-        <div class="fw-semibold mb-1">Średnie kursy NBP</div>
+        <div class="fw-semibold mb-1">@Language.Texts.ExchangeRatesHeading</div>
         <dl class="row mb-0">
             @foreach (var currency in Enum.GetValues<CurrencyCode>())
             {
@@ -12,11 +12,18 @@
 </div>
 
 @code {
+    [CascadingParameter]
+    private UiLanguage Language { get; set; } = default!;
+
     [Parameter, EditorRequired]
     public ExchangeRatesSnapshot Rates { get; set; } = default!;
 
     private string FormatRate(CurrencyCode currency) =>
         Rates.Find(currency) is { } rate
-            ? $"{NumberFormatter.ExchangeRate(rate.AverageRateInPln)} zł (z dnia {NumberFormatter.Date(rate.EffectiveDate)})"
-            : "brak kursu";
+            ? string.Format(
+                Language.Culture,
+                Language.Texts.ExchangeRateFormat,
+                Language.Format.ExchangeRate(rate.AverageRateInPln),
+                Language.Format.Date(rate.EffectiveDate))
+            : Language.Texts.ExchangeRateMissing;
 }

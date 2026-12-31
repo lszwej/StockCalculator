@@ -1,17 +1,20 @@
 @page "/Error"
 @using System.Diagnostics
 
-<PageTitle>Błąd</PageTitle>
+<PageTitle>@Language.Texts.ErrorTitle</PageTitle>
 
-<h1 class="h3 text-danger">Błąd</h1>
-<p>Wystąpił błąd podczas przetwarzania żądania.</p>
+<h1 class="h3 text-danger">@Language.Texts.ErrorTitle</h1>
+<p>@Language.Texts.RequestFailed</p>
 
 @if (!string.IsNullOrEmpty(RequestId))
 {
-    <p class="small text-body-secondary mb-0">Request ID: <code>@RequestId</code></p>
+    <p class="small text-body-secondary mb-0">@Language.Texts.RequestId: <code>@RequestId</code></p>
 }
 
 @code {
+    [CascadingParameter]
+    private UiLanguage Language { get; set; } = default!;
+
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
 

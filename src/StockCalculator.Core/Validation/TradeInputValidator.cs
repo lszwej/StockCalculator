@@ -11,7 +11,17 @@ public enum TradeField
     Currency,
 }
 
-public sealed record TradeValidationError(TradeField Field, string Message);
+public enum TradeRule
+{
+    MustBePositive,
+    MustNotBeNegative,
+    MustNotExceedMaximum,
+    MustBeSupportedCurrency,
+    MustNotExceedBuyQuantity,
+    MustMatchBuyCurrency,
+}
+
+public sealed record TradeValidationError(TradeField Field, TradeRule Rule);
 
 public static class TradeLimits
 {
@@ -39,39 +49,39 @@ public static class TradeInputValidator
 
     public static TradeValidationError? ValidateField(TradeField field, decimal value) => field switch
     {
-        TradeField.Quantity => ValidatePositive(field, "Ilość akcji", value, TradeLimits.MaxQuantity),
-        TradeField.PricePerShare => ValidatePositive(field, "Cena za akcję", value, TradeLimits.MaxPricePerShare),
-        TradeField.CommissionPercent => ValidateNonNegative(field, "Prowizja", value, TradeLimits.MaxCommissionPercent),
+        TradeField.Quantity => ValidatePositive(field, value, TradeLimits.MaxQuantity),
+        TradeField.PricePerShare => ValidatePositive(field, value, TradeLimits.MaxPricePerShare),
+        TradeField.CommissionPercent => ValidateNonNegative(field, value, TradeLimits.MaxCommissionPercent),
         _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unsupported trade field."),
     };
 
     public static TradeValidationError? ValidateCurrency(string currency) =>
         TradeCurrencies.All.Contains(currency)
             ? null
-            : new TradeValidationError(TradeField.Currency, "Wybrana waluta nie jest obsługiwana.");
+            : new TradeValidationError(TradeField.Currency, TradeRule.MustBeSupportedCurrency);
 
     public static TradeValidationError? ValidateSellQuantity(decimal buyQuantity, decimal sellQuantity) =>
         sellQuantity > buyQuantity
-            ? new TradeValidationError(TradeField.Quantity, "Ilość akcji przy sprzedaży nie może przekraczać ilości przy kupnie.")
+            ? new TradeValidationError(TradeField.Quantity, TradeRule.MustNotExceedBuyQuantity)
             : null;
 
     public static TradeValidationError? ValidateSellCurrency(string buyCurrency, string sellCurrency) =>
         sellCurrency != buyCurrency
-            ? new TradeValidationError(TradeField.Currency, "Waluta musi być taka sama przy kupnie i sprzedaży.")
+            ? new TradeValidationError(TradeField.Currency, TradeRule.MustMatchBuyCurrency)
             : null;
 
-    private static TradeValidationError? ValidatePositive(TradeField field, string displayName, decimal value, decimal maxValue) =>
+    private static TradeValidationError? ValidatePositive(TradeField field, decimal value, decimal maxValue) =>
         value > 0m
-            ? ValidateMaximum(field, displayName, value, maxValue)
-            : new TradeValidationError(field, $"{displayName} musi być większa od 0.");
+            ? ValidateMaximum(field, value, maxValue)
+            : new TradeValidationError(field, TradeRule.MustBePositive);
 
-    private static TradeValidationError? ValidateNonNegative(TradeField field, string displayName, decimal value, decimal maxValue) =>
+    private static TradeValidationError? ValidateNonNegative(TradeField field, decimal value, decimal maxValue) =>
         value >= 0m
-            ? ValidateMaximum(field, displayName, value, maxValue)
-            : new TradeValidationError(field, $"{displayName} nie może być ujemna.");
+            ? ValidateMaximum(field, value, maxValue)
+            : new TradeValidationError(field, TradeRule.MustNotBeNegative);
 
-    private static TradeValidationError? ValidateMaximum(TradeField field, string displayName, decimal value, decimal maxValue) =>
+    private static TradeValidationError? ValidateMaximum(TradeField field, decimal value, decimal maxValue) =>
         value > maxValue
-            ? new TradeValidationError(field, $"{displayName} nie może przekraczać {maxValue:N0}.")
+            ? new TradeValidationError(field, TradeRule.MustNotExceedMaximum)
             : null;
 }

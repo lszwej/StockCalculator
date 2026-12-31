@@ -29,15 +29,14 @@
 
     const applyTheme = theme => {
         document.documentElement.setAttribute('data-bs-theme', theme);
-
-        document.querySelectorAll('[data-theme-value]').forEach(toggle => {
-            toggle.setAttribute('aria-pressed', String(toggle.dataset.themeValue === theme));
-        });
     };
 
-    applyTheme(currentTheme());
+    const focusVisibleToggle = () =>
+        [...document.querySelectorAll('[data-theme-value]')]
+            .find(toggle => toggle.offsetParent !== null)
+            ?.focus();
 
-    document.addEventListener('DOMContentLoaded', () => applyTheme(currentTheme()));
+    applyTheme(currentTheme());
 
     document.addEventListener('click', event => {
         const toggle = event.target instanceof Element ? event.target.closest('[data-theme-value]') : null;
@@ -48,6 +47,7 @@
 
         storeTheme(selectedTheme);
         applyTheme(selectedTheme);
+        focusVisibleToggle();
     });
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
